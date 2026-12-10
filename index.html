@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MENTAL MATH — Entrenamiento Cerebral</title>
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter y JetBrains Mono para números nítidos -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js para efectos de sonido sintéticos sin archivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <style>
+        /* Estilos personalizados para estética minimalista y rojo neón */
+        :root {
+            --bg-light: #e5e7eb;
+            --neon-red: #ff1744;
+            --neon-red-glow: rgba(255, 23, 68, 0.38);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: #1f2937;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Estilo rojo neón solicitado para los números y operaciones */
+        .neon-red-text {
+            color: var(--neon-red);
+            text-shadow: 0 0 12px var(--neon-red-glow), 0 0 2px rgba(255, 23, 68, 0.6);
+        }
+
+        /* Animaciones suaves para transiciones y retroalimentación */
+        @keyframes popIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        .btn-tactile {
+            transition: transform 0.1s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-tactile:active:not(:disabled) {
+            transform: scale(0.97);
+        }
+
+        /* Ocultar flechas nativas de inputs numéricos si llegaran a aparecer */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- BARRA SUPERIOR PERMANENTE -->
+    <header class="w-full bg-white/90 backdrop-blur-md border-b border-gray-300 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Logo / Volver al Inicio -->
+            <button onclick="showMenu()" class="flex items-center gap-2 text-left group focus:outline-none">
+                <span class="text-2xl sm:text-3xl">🧠</span>
+                <div>
+                    <h1 class="font-black tracking-tight text-gray-900 text-base sm:text-lg leading-none group-hover:text-[#ff1744] transition-colors">
+                        MENTAL MATH
+                    </h1>
+                    <span id="header-subtitle" class="text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                        Entrenamiento Cerebral
+                    </span>
+                </div>
+            </button>
+
+            <!-- Indicadores Permanentes: Gemas, Pistas, Tiempo y Acceso a Tienda -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Saldo de Gemas -->
+                <div class="flex items-center gap-1.5 bg-cyan-50 border border-cyan-200 px-3 py-1.5 rounded-xl shadow-xs" title="Gemas disponibles">
+                    <span class="font-mono-num font-extrabold text-cyan-800 text-xs sm:text-sm">💎 Gemas: <span id="ui-gems">0</span></span>
+                </div>
+
+                <!-- Inventario de Pistas -->
+                <div class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-xl shadow-xs" title="Pistas disponibles">
+                    <span class="text-base">💡</span>
+                    <span id="ui-hints" class="font-mono-num font-extrabold text-indigo-700 text-sm sm:text-base">0</span>
+                </div>
+
+                <!-- Tiempo Total Configurado -->
+                <div class="hidden md:flex items-center gap-1.5 bg-gray-100 border border-gray-300 px-3 py-1.5 rounded-xl" title="Tiempo por pregunta">
+                    <span class="text-sm">⏱️</span>
+                    <span id="ui-max-time" class="font-mono-num font-bold text-gray-700 text-sm">10s</span>
+                </div>
+
+                <!-- Botón Tienda (Se desbloquea al completar cada bloque de 5 niveles) -->
+                <button id="btn-open-shop" onclick="openShop()" class="btn-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-sm transition-all bg-gray-300 text-gray-500 cursor-not-allowed" title="Completa un bloque de 5 niveles para desbloquear">
+                    <span id="shop-lock-icon">🔒</span>
+                    <span>Tienda</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- BARRA SUPERIOR DE PROGRESO DE RECOMPENSA -->
+        <div class="bg-gray-100/95 border-t border-gray-200 px-4 py-2">
+            <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                <div class="flex items-center gap-2.5 flex-grow">
+                    <span id="top-reward-title" class="text-[11px] font-black uppercase tracking-wider text-gray-700 shrink-0">
+                        PROGRESO DE RECOMPENSA
+                    </span>
+                    <div class="w-full max-w-[200px] sm:max-w-[240px] bg-gray-300 h-2.5 rounded-full overflow-hidden">
+                        <div id="top-reward-bar" class="bg-[#ff1744] h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="top-reward-fraction" class="font-mono-num text-xs font-extrabold text-gray-800 shrink-0">
+                        0/5 niveles
+                    </span>
+                </div>
+                <p id="top-reward-status" class="text-xs font-bold text-gray-600">
+                    Faltan 5 niveles para conseguir 💎 +1.
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div class="w-full max-w-2xl">
+
+            <!-- ========================================== -->
+            <!-- VISTA 1: MENÚ PRINCIPAL (SELECCIÓN DE MODO) -->
+            <!-- ========================================== -->
+            <section id="view-menu" class="animate-pop space-y-6">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border border-gray-300/80 text-center">
+                    <div id="menu-levels-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-[#ff1744] text-xs font-bold uppercase tracking-wider mb-3">
+                        20 Niveles • 1 Pregunta por Nivel
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-black text-gray-900 mb-2">Selecciona tu desafío</h2>
+                    <p class="text-gray-500 text-sm sm:text-base max-w-md mx-auto">
+                        Supera cada nivel antes de que el reloj llegue a cero. Puedes reintentar si fallas, pero si el tiempo se agota regresas al inicio conservando tus gemas y mejoras.
+                    </p>
+
+                    <!-- Tarjetas de Modos de Juego Normales -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-7">
+                        <!-- Modo Suma -->
+                        <button onclick="selectMode('addition')" class="btn-tactile group bg-gray-50 hover:bg-rose-50/60 border-2 border-gray-200 hover:border-[#ff1744] rounded-2xl p-5 flex flex-col items-center justify-between transition-all">
+                            <span class="font-mono-num text-5xl font-extrabold neon-red-text mb-2 group-hover:scale-110 transition-transform">+</span>
+                            <span class="font-extrabold text-gray-900 text-lg">Suma</span>
+                            <div class="mt-3 w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                                <div id="prog-bar-addition" class="bg-[#ff1744] h-full transition-all" style="width: 5%"></div>
+                            </div>
+                            <span id="prog-text-addition" class="text-xs font-bold text-gray-500 mt-1.5">Nivel 1 / 20</span>
+                        </button>
+
+                        <!-- Modo Resta -->
+                        <button onclick="selectMode('subtraction')" class="btn-tactile group bg-gray-50 hover:bg-rose-50/60 border-2 border-gray-200 hover:border-[#ff1744] rounded-2xl p-5 flex flex-col items-center justify-between transition-all">
+                            <span class="font-mono-num text-5xl font-extrabold neon-red-text mb-2 group-hover:scale-110 transition-transform">−</span>
+                            <span class="font-extrabold text-gray-900 text-lg">Resta</span>
+                            <div class="mt-3 w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                                <div id="prog-bar-subtraction" class="bg-[#ff1744] h-full transition-all" style="width: 5%"></div>
+                            </div>
+                            <span id="prog-text-subtraction" class="text-xs font-bold text-gray-500 mt-1.5">Nivel 1 / 20</span>
+                        </button>
+
+                        <!-- Modo Multiplicación -->
+                        <button onclick="selectMode('multiplication')" class="btn-tactile group bg-gray-50 hover:bg-rose-50/60 border-2 border-gray-200 hover:border-[#ff1744] rounded-2xl p-5 flex flex-col items-center justify-between transition-all">
+                            <span class="font-mono-num text-5xl font-extrabold neon-red-text mb-2 group-hover:scale-110 transition-transform">×</span>
+                            <span class="font-extrabold text-gray-900 text-lg">Multiplicación</span>
+                            <div class="mt-3 w-full bg-gray-200 rounded-full h-2 overflow-hidden">
+                                <div id="prog-bar-multiplication" class="bg-[#ff1744] h-full transition-all" style="width: 5%"></div>
+                            </div>
+                            <span id="prog-text-multiplication" class="text-xs font-bold text-gray-500 mt-1.5">Nivel 1 / 20</span>
+                        </button>
+                    </div>
+
+                    <!-- Modos Secretos Desbloqueados (Niveles 21–30 independientes) -->
+                    <div id="secret-modes-menu" class="hidden mt-6 pt-5 border-t border-purple-200">
+                        <div class="flex items-center justify-center gap-2 mb-3">
+                            <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[11px] font-black uppercase tracking-wider">
+                                🔮 Modos Secretos • Niveles 21–30 (5 Dígitos)
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- Secret Sum -->
+                            <button id="btn-mode-secret_addition" onclick="selectMode('secret_addition')" class="hidden btn-tactile group bg-purple-50 hover:bg-purple-100/80 border-2 border-purple-300 hover:border-purple-600 rounded-2xl p-4 flex flex-col items-center justify-between transition-all">
+                                <span class="font-mono-num text-3xl font-extrabold neon-red-text mb-1">+</span>
+                                <span class="font-extrabold text-purple-950 text-sm">Secret Sum</span>
+                                <div class="mt-2 w-full bg-purple-200 rounded-full h-2 overflow-hidden">
+                                    <div id="prog-bar-secret_addition" class="bg-purple-600 h-full transition-all" style="width: 10%"></div>
+                                </div>
+                                <span id="prog-text-secret_addition" class="text-[11px] font-bold text-purple-700 mt-1">Nivel 21 / 30</span>
+                            </button>
+
+                            <!-- Secret Subtraction -->
+                            <button id="btn-mode-secret_subtraction" onclick="selectMode('secret_subtraction')" class="hidden btn-tactile group bg-purple-50 hover:bg-purple-100/80 border-2 border-purple-300 hover:border-purple-600 rounded-2xl p-4 flex flex-col items-center justify-between transition-all">
+                                <span class="font-mono-num text-3xl font-extrabold neon-red-text mb-1">−</span>
+                                <span class="font-extrabold text-purple-950 text-sm">Secret Subtraction</span>
+                                <div class="mt-2 w-full bg-purple-200 rounded-full h-2 overflow-hidden">
+                                    <div id="prog-bar-secret_subtraction" class="bg-purple-600 h-full transition-all" style="width: 10%"></div>
+                                </div>
+                                <span id="prog-text-secret_subtraction" class="text-[11px] font-bold text-purple-700 mt-1">Nivel 21 / 30</span>
+                            </button>
+
+                            <!-- Secret Multiplication -->
+                            <button id="btn-mode-secret_multiplication" onclick="selectMode('secret_multiplication')" class="hidden btn-tactile group bg-purple-50 hover:bg-purple-100/80 border-2 border-purple-300 hover:border-purple-600 rounded-2xl p-4 flex flex-col items-center justify-between transition-all">
+                                <span class="font-mono-num text-3xl font-extrabold neon-red-text mb-1">×</span>
+                                <span class="font-extrabold text-purple-950 text-sm">Secret Multiplication</span>
+                                <div class="mt-2 w-full bg-purple-200 rounded-full h-2 overflow-hidden">
+                                    <div id="prog-bar-secret_multiplication" class="bg-purple-600 h-full transition-all" style="width: 10%"></div>
+                                </div>
+                                <span id="prog-text-secret_multiplication" class="text-[11px] font-bold text-purple-700 mt-1">Nivel 21 / 30</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabla resumen de dificultad y mejoras activas -->
+                    <div class="mt-7 pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-600">
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <span class="bg-gray-100 px-2.5 py-1 rounded-lg font-semibold">Niv 1–5: <b>1 dígito</b></span>
+                            <span class="bg-gray-100 px-2.5 py-1 rounded-lg font-semibold">Niv 6–10: <b>2 dígitos</b></span>
+                            <span class="bg-gray-100 px-2.5 py-1 rounded-lg font-semibold">Niv 11–15: <b>3 dígitos</b></span>
+                            <span class="bg-gray-100 px-2.5 py-1 rounded-lg font-semibold">Niv 16–20: <b>4 dígitos</b></span>
+                            <span id="badge-secret-tier" class="hidden bg-purple-100 text-purple-800 border border-purple-300 px-2.5 py-1 rounded-lg font-bold">
+                                Niv 21–30: <b>5 dígitos (Secreto)</b>
+                            </span>
+                        </div>
+                        <button onclick="confirmResetModal()" class="text-gray-400 hover:text-rose-600 underline font-medium transition-colors">
+                            Reiniciar datos
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VISTA 2: PANTALLA DE JUEGO ACTIVO          -->
+            <!-- ========================================== -->
+            <section id="view-game" class="hidden animate-pop">
+                <div id="game-card" class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-gray-300 relative overflow-hidden">
+                    
+                    <!-- Encabezado de Nivel, Pregunta (1/10) y Modo -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span id="game-mode-badge" class="px-3 py-1 rounded-xl bg-gray-900 text-white text-xs font-bold uppercase tracking-wider">
+                                SUMA (+)
+                            </span>
+                            <span id="game-digits-badge" class="px-2.5 py-1 rounded-xl bg-gray-100 text-gray-600 text-xs font-bold">
+                                1 dígito
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-4 text-right">
+                            <div>
+                                <span class="text-[11px] font-bold text-gray-400 uppercase block">Pregunta</span>
+                                <span id="game-question-display" class="font-mono-num font-black text-base sm:text-lg text-[#ff1744]">1 / 10</span>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-bold text-gray-400 uppercase block">Nivel</span>
+                                <span id="game-level-display" class="font-mono-num font-black text-base sm:text-lg text-gray-900">1 / 20</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Barra de progreso de las 10 preguntas del nivel actual -->
+                    <div class="w-full bg-gray-200 h-2 rounded-full mb-6 overflow-hidden">
+                        <div id="game-question-bar" class="bg-gray-900 h-full transition-all duration-300" style="width: 10%"></div>
+                    </div>
+
+                    <!-- TEMPORIZADOR PROMINENTE -->
+                    <div class="mb-6 bg-gray-100 rounded-2xl p-3 sm:p-4 border border-gray-200">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+                                ⏱️ Tiempo restante
+                            </span>
+                            <span id="timer-text" class="font-mono-num font-black text-xl sm:text-2xl text-gray-900">10.0s</span>
+                        </div>
+                        <div class="w-full bg-gray-300 h-3.5 rounded-full overflow-hidden">
+                            <div id="timer-bar" class="bg-emerald-500 h-full transition-all duration-75 rounded-full" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- ÁREA DE OPERACIÓN MATEMÁTICA (Números grandes en rojo neón) -->
+                    <div class="py-6 sm:py-8 px-2 bg-gray-50 rounded-2xl border border-gray-200/80 text-center mb-6">
+                        <div id="math-problem" class="font-mono-num font-extrabold text-4xl sm:text-6xl md:text-7xl neon-red-text tracking-tight break-words leading-tight">
+                            4 + 7
+                        </div>
+
+                        <!-- Visualización de Pistas Reveladas -->
+                        <div id="hint-container" class="hidden mt-4 pt-3 border-t border-gray-200">
+                            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1.5">💡 Pista de dígitos:</p>
+                            <div id="hint-digits-display" class="flex justify-center gap-1.5 font-mono-num text-xl sm:text-2xl font-extrabold">
+                                <!-- Se llena dinámicamente con cajas de dígitos -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CAMPO DE RESPUESTA BLANCO UBICADO DEBAJO DE LA OPERACIÓN -->
+                    <div class="max-w-md mx-auto space-y-4">
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="answer-input" 
+                                inputmode="numeric" 
+                                pattern="[0-9]*" 
+                                autocomplete="off"
+                                placeholder="?"
+                                aria-label="Tu respuesta"
+                                class="w-full bg-white text-gray-900 font-mono-num font-black text-3xl sm:text-5xl text-center py-4 px-6 rounded-2xl border-2 border-gray-300 focus:border-[#ff1744] focus:ring-4 focus:ring-rose-500/20 focus:outline-none shadow-inner transition-all"
+                            />
+                        </div>
+
+                        <!-- Mensaje dinámico de estado (éxito / derrota / tiempo agotado) -->
+                        <div id="feedback-banner" class="min-h-[28px] text-center font-bold text-sm sm:text-base transition-all"></div>
+
+                        <!-- Botones de Acción: Usar Pista y Comprobar -->
+                        <div id="action-buttons-row" class="grid grid-cols-5 gap-3">
+                            <button 
+                                id="btn-use-hint" 
+                                onclick="useHint()" 
+                                class="col-span-2 btn-tactile bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-bold py-3.5 px-3 rounded-2xl flex items-center justify-center gap-1.5 text-sm sm:text-base"
+                                title="Revela un dígito de la respuesta actual">
+                                <span>💡 Pista</span>
+                                <span id="btn-hint-count" class="bg-indigo-800/60 px-2 py-0.5 rounded-lg text-xs font-mono-num">0</span>
+                            </button>
+
+                            <button 
+                                id="btn-submit" 
+                                onclick="checkAnswer()" 
+                                class="col-span-3 btn-tactile bg-gray-900 hover:bg-black text-white font-extrabold py-3.5 px-6 rounded-2xl text-base sm:text-lg tracking-wide">
+                                Responder ↵
+                            </button>
+                        </div>
+
+                        <!-- Panel de Derrota: Regresa al nivel inicial del modo conservando gemas y mejoras -->
+                        <div id="defeat-container" class="hidden pt-2 space-y-3 bg-rose-50 border border-rose-200 p-4 rounded-2xl text-center">
+                            <p id="defeat-reason" class="text-sm font-extrabold text-[#ff1744]">¡Has perdido la partida!</p>
+                            <p class="text-xs text-gray-600">
+                                Tu progreso vuelve al <b id="defeat-reset-level-label">Nivel 1</b>, pero conservas tus <b id="defeat-gems-kept">0</b> gemas y todas tus mejoras permanentes.
+                            </p>
+                            <button id="btn-restart-mode" onclick="restartFromInitialLevel()" class="btn-tactile w-full bg-[#ff1744] hover:bg-rose-600 text-white font-extrabold py-3.5 px-6 rounded-2xl text-base shadow-md">
+                                🔄 Volver a intentar desde Nivel 1
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Teclado numérico táctil opcional para comodidad en móviles/tablets -->
+                    <div class="mt-6 pt-5 border-t border-gray-200 sm:hidden">
+                        <div class="grid grid-cols-3 gap-2 max-w-xs mx-auto font-mono-num font-bold text-xl">
+                            <button type="button" onclick="appendDigit('1')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">1</button>
+                            <button type="button" onclick="appendDigit('2')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">2</button>
+                            <button type="button" onclick="appendDigit('3')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">3</button>
+                            <button type="button" onclick="appendDigit('4')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">4</button>
+                            <button type="button" onclick="appendDigit('5')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">5</button>
+                            <button type="button" onclick="appendDigit('6')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">6</button>
+                            <button type="button" onclick="appendDigit('7')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">7</button>
+                            <button type="button" onclick="appendDigit('8')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">8</button>
+                            <button type="button" onclick="appendDigit('9')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">9</button>
+                            <button type="button" onclick="clearInput()" class="btn-tactile bg-rose-100 text-rose-700 py-3 rounded-xl text-sm font-sans">Borrar</button>
+                            <button type="button" onclick="appendDigit('0')" class="btn-tactile bg-gray-100 active:bg-gray-300 py-3 rounded-xl">0</button>
+                            <button type="button" onclick="backspaceInput()" class="btn-tactile bg-gray-200 py-3 rounded-xl">⌫</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VISTA 3: RECOMPENSA POR BLOQUE DE NIVELES  -->
+            <!-- ========================================== -->
+            <section id="view-milestone" class="hidden animate-pop">
+                <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-gray-300 text-center space-y-6">
+                    <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center text-4xl mx-auto shadow-inner">
+                        🏆
+                    </div>
+                    <div>
+                        <span id="milestone-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">
+                            ¡Bloque Completado!
+                        </span>
+                        <h2 id="milestone-title" class="text-2xl sm:text-4xl font-black text-gray-900 mt-3">
+                            ¡Felicidades!
+                        </h2>
+                        <p id="milestone-desc" class="text-gray-600 mt-2 text-sm sm:text-base max-w-md mx-auto">
+                            Has superado 5 niveles consecutivos con éxito.
+                        </p>
+                    </div>
+
+                    <div class="bg-cyan-50 border border-cyan-200 rounded-2xl p-4 max-w-sm mx-auto flex items-center justify-between">
+                        <span class="font-bold text-cyan-900 text-sm">Recompensa obtenida:</span>
+                        <span id="milestone-reward-text" class="font-mono-num font-black text-xl text-cyan-700">💎 +1 Gema</span>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                        <button onclick="openShop()" class="btn-tactile bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3.5 px-6 rounded-2xl text-base flex items-center justify-center gap-2">
+                            <span>🛒 Ir a la Tienda</span>
+                        </button>
+                        <button id="btn-milestone-continue" onclick="continueAfterMilestone()" class="btn-tactile bg-gray-900 hover:bg-black text-white font-extrabold py-3.5 px-6 rounded-2xl text-base">
+                            Continuar al siguiente nivel →
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VISTA 4: TIENDA PRINCIPAL                  -->
+            <!-- ========================================== -->
+            <section id="view-shop" class="hidden animate-pop">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-gray-300 space-y-6 relative">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4">
+                        <div>
+                            <h2 class="text-2xl sm:text-3xl font-black text-gray-900 flex items-center gap-2">
+                                <span>🛒</span> Tienda Mental
+                            </h2>
+                            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Invierte tus gemas en mejoras permanentes de tiempo o pistas tácticas.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono-num font-extrabold text-cyan-800 bg-cyan-50 border border-cyan-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm">
+                                💎 Gemas: <span id="shop-gems-display">0</span>
+                            </span>
+                            <button onclick="closeShop()" class="btn-tactile bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-4 py-2 rounded-xl text-sm">
+                                ← Volver
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mensaje de notificación en tienda -->
+                    <div id="shop-feedback" class="hidden p-3 rounded-xl text-sm font-bold text-center"></div>
+
+                    <!-- SECCIÓN A: MEJORAS PERMANENTES DE TIEMPO (ACUMULATIVAS HASTA 20s) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-extrabold text-gray-900 text-base sm:text-lg flex items-center gap-2">
+                                <span>⏱️</span> Mejoras Permanentes de Tiempo
+                            </h3>
+                            <span id="shop-time-summary" class="text-xs font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">
+                                Tiempo actual: 10s / 20s máx
+                            </span>
+                        </div>
+                        <div id="time-upgrades-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <!-- Generado dinámicamente por JS para los 5 niveles de mejora -->
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN B: PISTAS -->
+                    <div class="pt-4 border-t border-gray-200">
+                        <h3 class="font-extrabold text-gray-900 text-base sm:text-lg flex items-center gap-2 mb-3">
+                            <span>💡</span> Pistas de Cálculo
+                        </h3>
+                        <div class="bg-indigo-50/70 border-2 border-indigo-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="text-center sm:text-left">
+                                <div class="flex items-center justify-center sm:justify-start gap-2">
+                                    <span class="font-black text-gray-900 text-lg">1× Pista de Dígito</span>
+                                    <span class="bg-indigo-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">
+                                        Tienes: <span id="shop-hints-owned">0</span>
+                                    </span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-gray-600 mt-1">
+                                    Revela un dígito exacto de la respuesta correcta en Suma, Resta o Multiplicación. Se consume al usarla.
+                                </p>
+                            </div>
+                            <button id="btn-buy-hint" onclick="buyHint()" class="btn-tactile w-full sm:w-auto shrink-0 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white font-extrabold px-5 py-3 rounded-xl text-sm sm:text-base">
+                                Comprar • 5 💎
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BOTÓN OCULTO (10% OPACIDAD) PARA ABRIR LA SEGUNDA TIENDA: SECRET UPGRADES -->
+                    <div class="pt-2 flex items-center justify-start">
+                        <button 
+                            id="btn-secret-trigger" 
+                            onclick="openSecretShop()" 
+                            aria-label="Acceso oculto"
+                            style="opacity: 0.1;"
+                            class="hover:opacity-40 transition-opacity text-gray-600 text-xs font-mono-num px-2.5 py-1 rounded-lg select-none focus:outline-none">
+                            ◈ SECRET
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VISTA 5: SEGUNDA TIENDA — SECRET UPGRADES  -->
+            <!-- ========================================== -->
+            <section id="view-secret-shop" class="hidden animate-pop">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-purple-300 space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-purple-200 pb-4">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[11px] font-black uppercase tracking-wider">
+                                Tienda Oculta
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-gray-900 mt-1 flex items-center gap-2">
+                                <span>🔮</span> SECRET UPGRADES
+                            </h2>
+                            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">
+                                Desbloquea modos secretos independientes con niveles del 21 al 30 (5 dígitos).
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono-num font-extrabold text-cyan-800 bg-cyan-50 border border-cyan-200 px-3 py-1.5 rounded-xl text-xs sm:text-sm">
+                                💎 Gemas: <span id="secret-shop-gems-display">0</span>
+                            </span>
+                            <button onclick="returnToMainShop()" class="btn-tactile bg-gray-900 hover:bg-black text-white font-bold px-4 py-2 rounded-xl text-sm">
+                                ← Tienda Principal
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Notificación de compra en Secret Upgrades -->
+                    <div id="secret-shop-feedback" class="hidden p-3 rounded-xl text-sm font-bold text-center"></div>
+
+                    <!-- Tarjetas de las 3 Mejoras Secretas -->
+                    <div id="secret-upgrades-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- Generado dinámicamente por JS -->
+                    </div>
+
+                    <!-- Resumen de reglas de modos secretos -->
+                    <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 text-xs text-purple-900 space-y-1">
+                        <p class="font-extrabold">Recompensas por cada modo secreto (Niveles 21–30):</p>
+                        <p>• Cada <b>2 niveles secretos</b> completados: <b>💎 +1 gema</b>.</p>
+                        <p>• Al completar los <b>10 niveles secretos</b> del modo: <b>💎 +5 gemas en total</b> por ese modo (sin reclamar dos veces el mismo progreso).</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- MODAL DE CONFIRMACIÓN PARA REINICIAR PROGRESO (Sin usar confirm() nativo) -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-gray-200 animate-pop text-center space-y-4">
+            <div class="text-4xl">⚠️</div>
+            <h3 class="text-xl font-black text-gray-900">¿Reiniciar todo el progreso?</h3>
+            <p class="text-sm text-gray-600">Se borrarán tus niveles completados, gemas acumuladas, mejoras de tiempo, pistas y modos secretos.</p>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="closeResetModal()" class="btn-tactile bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2.5 rounded-xl">
+                    Cancelar
+                </button>
+                <button onclick="executeReset()" class="btn-tactile bg-[#ff1744] hover:bg-rose-600 text-white font-bold py-2.5 rounded-xl">
+                    Sí, reiniciar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIE DE PÁGINA DISCRETO -->
+    <footer class="text-center py-3 text-xs text-gray-500 font-medium">
+        MENTAL MATH • Entrena velocidad y precisión cada día
+    </footer>
+
+    <!-- LÓGICA COMPLETA DEL JUEGO -->
+    <script>
+        /**
+         * ESTADO GLOBAL Y CONFIGURACIÓN DEL JUEGO
+         * Se guarda automáticamente en localStorage bajo la clave 'mental_math_save_v3'.
+         */
+        const STORAGE_KEY = 'mental_math_save_v3';
+
+        const MODE_CONFIG = {
+            addition: {
+                symbol: '+',
+                label: 'Suma (+)',
+                badge: 'SUMA (+)',
+                minLevel: 1,
+                maxLevel: 20,
+                isSecret: false
+            },
+            subtraction: {
+                symbol: '−',
+                label: 'Resta (−)',
+                badge: 'RESTA (−)',
+                minLevel: 1,
+                maxLevel: 20,
+                isSecret: false
+            },
+            multiplication: {
+                symbol: '×',
+                label: 'Multiplicación (×)',
+                badge: 'MULTIPLICACIÓN (×)',
+                minLevel: 1,
+                maxLevel: 20,
+                isSecret: false
+            },
+            secret_addition: {
+                symbol: '+',
+                label: 'Secret Sum (+)',
+                badge: 'SECRET SUM (+)',
+                minLevel: 21,
+                maxLevel: 30,
+                isSecret: true
+            },
+            secret_subtraction: {
+                symbol: '−',
+                label: 'Secret Subtraction (−)',
+                badge: 'SECRET SUBTRACTION (−)',
+                minLevel: 21,
+                maxLevel: 30,
+                isSecret: true
+            },
+            secret_multiplication: {
+                symbol: '×',
+                label: 'Secret Multiplication (×)',
+                badge: 'SECRET MULTIPLICATION (×)',
+                minLevel: 21,
+                maxLevel: 30,
+                isSecret: true
+            }
+        };
+
+        const SECRET_UPGRADES_CATALOG = [
+            {
+                id: 'secret_addition',
+                name: 'Secret Sum',
+                symbol: '+',
+                price: 10,
+                desc: 'Desbloquea los niveles secretos 21–30 de sumas de 5 dígitos (10 preguntas por nivel).'
+            },
+            {
+                id: 'secret_subtraction',
+                name: 'Secret Subtraction',
+                symbol: '−',
+                price: 10,
+                desc: 'Desbloquea los niveles secretos 21–30 de restas de 5 dígitos (10 preguntas por nivel).'
+            },
+            {
+                id: 'secret_multiplication',
+                name: 'Secret Multiplication',
+                symbol: '×',
+                price: 10,
+                desc: 'Desbloquea los niveles secretos 21–30 de multiplicaciones de 5 dígitos (10 preguntas por nivel).'
+            }
+        ];
+
+        function getQuestionsPerLevel(mode) {
+            const cfg = MODE_CONFIG[mode];
+            return (cfg && cfg.isSecret) ? 10 : 1;
+        }
+
+        const TIME_UPGRADES_CATALOG = [
+            { level: 1, price: 1, bonus: 2 },
+            { level: 2, price: 2, bonus: 2 },
+            { level: 3, price: 3, bonus: 2 },
+            { level: 4, price: 4, bonus: 2 },
+            { level: 5, price: 5, bonus: 2 }
+        ];
+
+        // Estado predeterminado de un jugador nuevo
+        const defaultState = {
+            gems: 0,
+            hints: 0,
+            purchasedUpgrades: [], // IDs [1, 2, 3, 4, 5] comprados (permanentes, 1 sola vez)
+            secretUnlocks: {
+                secret_addition: false,
+                secret_subtraction: false,
+                secret_multiplication: false
+            },
+            shopUnlocked: false,   // Se desbloquea al completar cada bloque de 5 niveles
+            progress: {
+                addition: 1,               // Nivel actual en partida (1–20, reinicia a 1 al perder)
+                subtraction: 1,
+                multiplication: 1,
+                secret_addition: 21,       // Nivel actual en partida secreta (21–30, reinicia a 21 al perder)
+                secret_subtraction: 21,
+                secret_multiplication: 21
+            },
+            maxCompletedLevel: {
+                addition: 0,               // Máximo nivel completado históricamente (0–20)
+                subtraction: 0,
+                multiplication: 0,
+                secret_addition: 0,        // Máximo nivel secreto completado (0 o 21–30)
+                secret_subtraction: 0,
+                secret_multiplication: 0
+            },
+            claimedRewards: []             // Claves únicas de recompensas ya entregadas (no repetibles)
+        };
+
+        let gameState = loadState();
+        let currentMode = null;
+        let currentQuestionIndex = 1;
+        let currentQuestion = {
+            num1: 0,
+            num2: 0,
+            answer: 0,
+            answerStr: '0',
+            revealedIndices: []
+        };
+        let timerInterval = null;
+        let timeRemaining = 10;
+        let isQuestionActive = false;
+        let previousView = 'menu';
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+                return {
+                    ...JSON.parse(JSON.stringify(defaultState)),
+                    ...parsed,
+                    secretUnlocks: {
+                        ...defaultState.secretUnlocks,
+                        ...(parsed.secretUnlocks || {})
+                    },
+                    progress: {
+                        ...defaultState.progress,
+                        ...(parsed.progress || {})
+                    },
+                    maxCompletedLevel: {
+                        ...defaultState.maxCompletedLevel,
+                        ...(parsed.maxCompletedLevel || {})
+                    },
+                    claimedRewards: Array.isArray(parsed.claimedRewards) ? parsed.claimedRewards : []
+                };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+            } catch (e) {
+                // Ignorar si el almacenamiento está restringido
+            }
+            updateGlobalUI();
+        }
+
+        function getMaxTime() {
+            const extraSeconds = gameState.purchasedUpgrades.reduce((acc, lvl) => {
+                const found = TIME_UPGRADES_CATALOG.find(u => u.level === lvl);
+                return acc + (found ? found.bonus : 0);
+            }, 0);
+            return Math.min(20, 10 + extraSeconds);
+        }
+
+        function updateGlobalUI() {
+            document.getElementById('ui-gems').textContent = gameState.gems;
+            document.getElementById('ui-hints').textContent = gameState.hints;
+            document.getElementById('ui-max-time').textContent = `${getMaxTime()}s`;
+
+            // Botón de tienda principal
+            const shopBtn = document.getElementById('btn-open-shop');
+            const lockIcon = document.getElementById('shop-lock-icon');
+            if (gameState.shopUnlocked) {
+                shopBtn.className = 'btn-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-sm transition-all bg-amber-400 hover:bg-amber-500 text-gray-900 shadow-xs cursor-pointer';
+                lockIcon.textContent = '🛒';
+                shopBtn.title = 'Abrir tienda';
+            } else {
+                shopBtn.className = 'btn-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-sm transition-all bg-gray-300 text-gray-500 cursor-not-allowed';
+                lockIcon.textContent = '🔒';
+                shopBtn.title = 'Completa un bloque de 5 niveles para desbloquear';
+            }
+
+            // Actualizar barras de progreso de modos normales (Niveles 1–20)
+            ['addition', 'subtraction', 'multiplication'].forEach(mode => {
+                const lvl = Math.min(20, gameState.progress[mode] || 1);
+                const maxDone = gameState.maxCompletedLevel[mode] || 0;
+                const pct = Math.min(100, (lvl / 20) * 100);
+                const bar = document.getElementById(`prog-bar-${mode}`);
+                const txt = document.getElementById(`prog-text-${mode}`);
+                if (bar) bar.style.width = `${pct}%`;
+                if (txt) {
+                    txt.textContent = maxDone >= 20
+                        ? `Completado (20/20)`
+                        : `Nivel ${lvl} / 20`;
+                }
+            });
+
+            // Mostrar modos secretos desbloqueados
+            const anySecretUnlocked = Object.values(gameState.secretUnlocks).some(Boolean);
+            const secretMenuSection = document.getElementById('secret-modes-menu');
+            const badgeSecretTier = document.getElementById('badge-secret-tier');
+
+            if (anySecretUnlocked) {
+                secretMenuSection.classList.remove('hidden');
+                badgeSecretTier.classList.remove('hidden');
+            } else {
+                secretMenuSection.classList.add('hidden');
+                badgeSecretTier.classList.add('hidden');
+            }
+
+            ['secret_addition', 'secret_subtraction', 'secret_multiplication'].forEach(sMode => {
+                const btn = document.getElementById(`btn-mode-${sMode}`);
+                if (!btn) return;
+                if (gameState.secretUnlocks[sMode]) {
+                    btn.classList.remove('hidden');
+                    const lvl = Math.min(30, Math.max(21, gameState.progress[sMode] || 21));
+                    const maxDone = gameState.maxCompletedLevel[sMode] || 0;
+                    const completedInSecret = maxDone >= 21 ? (maxDone - 20) : 0;
+                    const pct = Math.max(10, ((lvl - 20) / 10) * 100);
+                    document.getElementById(`prog-bar-${sMode}`).style.width = `${pct}%`;
+                    document.getElementById(`prog-text-${sMode}`).textContent = completedInSecret >= 10
+                        ? `Completado (30/30)`
+                        : `Nivel ${lvl} / 30`;
+                } else {
+                    btn.classList.add('hidden');
+                }
+            });
+
+            updateTopRewardProgress();
+        }
+
+        function updateTopRewardProgress() {
+            const barEl = document.getElementById('top-reward-bar');
+            const fractionEl = document.getElementById('top-reward-fraction');
+            const statusEl = document.getElementById('top-reward-status');
+
+            const activeMode = currentMode || 'addition';
+            const cfg = MODE_CONFIG[activeMode];
+
+            if (cfg && cfg.isSecret) {
+                const maxDone = gameState.maxCompletedLevel[activeMode] || 0;
+                const doneSecret = maxDone >= 21 ? Math.min(10, maxDone - 20) : 0;
+                const pct = (doneSecret / 10) * 100;
+
+                barEl.style.width = `${pct}%`;
+                barEl.className = 'bg-purple-600 h-full transition-all duration-300';
+                fractionEl.textContent = `${doneSecret}/10 niveles`;
+
+                if (doneSecret >= 10) {
+                    statusEl.textContent = `¡Modo ${cfg.label} completado! (💎 +5 gemas obtenidas)`;
+                } else {
+                    const remToPair = 2 - (doneSecret % 2);
+                    statusEl.textContent = `Siguiente recompensa: 💎 +1 en ${remToPair} ${remToPair === 1 ? 'nivel' : 'niveles'}.`;
+                }
+            } else {
+                const currentLvl = gameState.progress[activeMode] || 1;
+                const completedInRun = Math.max(0, Math.min(20, currentLvl - 1));
+                const inBlock = completedInRun % 5;
+                const remaining = 5 - inBlock;
+                const pct = (inBlock / 5) * 100;
+
+                barEl.style.width = `${pct}%`;
+                barEl.className = 'bg-[#ff1744] h-full transition-all duration-300';
+                fractionEl.textContent = `${inBlock}/5 niveles`;
+                statusEl.textContent = `Faltan ${remaining} ${remaining === 1 ? 'nivel' : 'niveles'} para conseguir 💎 +1.`;
+            }
+        }
+
+        function switchView(viewName) {
+            ['menu', 'game', 'milestone', 'shop', 'secret-shop'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+        }
+
+        function showMenu() {
+            stopTimer();
+            currentMode = null;
+            currentQuestionIndex = 1;
+            document.getElementById('header-subtitle').textContent = 'Entrenamiento Cerebral';
+            updateGlobalUI();
+            switchView('menu');
+        }
+
+        function selectMode(mode) {
+            const cfg = MODE_CONFIG[mode];
+            if (!cfg) return;
+            if (cfg.isSecret && !gameState.secretUnlocks[mode]) return;
+
+            currentMode = mode;
+            if (gameState.progress[mode] > cfg.maxLevel) {
+                gameState.progress[mode] = cfg.minLevel;
+            }
+            currentQuestionIndex = 1;
+            previousView = 'game';
+
+            document.getElementById('header-subtitle').textContent = cfg.label;
+            updateGlobalUI();
+            switchView('game');
+            generateCurrentQuestion();
+        }
+
+        function getDigitsForLevel(level) {
+            if (level <= 5) return 1;
+            if (level <= 10) return 2;
+            if (level <= 15) return 3;
+            if (level <= 20) return 4;
+            return 5;
+        }
+
+        function randomIntWithDigits(digits) {
+            if (digits === 1) return Math.floor(Math.random() * 9) + 1; // 1..9
+            const min = Math.pow(10, digits - 1);
+            const max = Math.pow(10, digits) - 1;
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateCurrentQuestion() {
+            const cfg = MODE_CONFIG[currentMode];
+            const questionsInLevel = getQuestionsPerLevel(currentMode);
+            const level = Math.min(cfg.maxLevel, Math.max(cfg.minLevel, gameState.progress[currentMode]));
+            const digits = getDigitsForLevel(level);
+
+            let num1 = randomIntWithDigits(digits);
+            let num2 = randomIntWithDigits(digits);
+            let answer = 0;
+
+            if (cfg.symbol === '+') {
+                answer = num1 + num2;
+            } else if (cfg.symbol === '−') {
+                if (num2 > num1) {
+                    const tmp = num1;
+                    num1 = num2;
+                    num2 = tmp;
+                }
+                answer = num1 - num2;
+            } else if (cfg.symbol === '×') {
+                answer = num1 * num2;
+            }
+
+            currentQuestion = {
+                num1,
+                num2,
+                answer,
+                answerStr: String(answer),
+                revealedIndices: []
+            };
+
+            // Actualizar UI de la partida
+            const modeBadge = document.getElementById('game-mode-badge');
+            modeBadge.textContent = cfg.badge;
+            modeBadge.className = cfg.isSecret
+                ? 'px-3 py-1 rounded-xl bg-purple-700 text-white text-xs font-bold uppercase tracking-wider'
+                : 'px-3 py-1 rounded-xl bg-gray-900 text-white text-xs font-bold uppercase tracking-wider';
+
+            document.getElementById('game-digits-badge').textContent = `${digits} ${digits === 1 ? 'dígito' : 'dígitos'}`;
+            document.getElementById('game-question-display').textContent = `${currentQuestionIndex} / ${questionsInLevel}`;
+            document.getElementById('game-level-display').textContent = `${level} / ${cfg.maxLevel}`;
+            document.getElementById('game-question-bar').style.width = `${(currentQuestionIndex / questionsInLevel) * 100}%`;
+
+            document.getElementById('math-problem').textContent = `${num1.toLocaleString('es-MX')} ${cfg.symbol} ${num2.toLocaleString('es-MX')}`;
+
+            const inputEl = document.getElementById('answer-input');
+            inputEl.value = '';
+            inputEl.disabled = false;
+            inputEl.className = 'w-full bg-white text-gray-900 font-mono-num font-black text-3xl sm:text-5xl text-center py-4 px-6 rounded-2xl border-2 border-gray-300 focus:border-[#ff1744] focus:ring-4 focus:ring-rose-500/20 focus:outline-none shadow-inner transition-all';
+
+            document.getElementById('feedback-banner').innerHTML = '';
+            document.getElementById('action-buttons-row').classList.remove('hidden');
+            document.getElementById('defeat-container').classList.add('hidden');
+            document.getElementById('btn-submit').disabled = false;
+
+            updateHintUI();
+            updateGlobalUI();
+
+            setTimeout(() => {
+                inputEl.focus();
+            }, 40);
+
+            // Iniciar temporizador individual de la pregunta
+            startTimer();
+        }
+
+        /**
+         * GESTIÓN DEL TEMPORIZADOR POR PREGUNTA
+         */
+        function startTimer() {
+            stopTimer();
+            const maxTime = getMaxTime();
+            timeRemaining = maxTime;
+            isQuestionActive = true;
+
+            const timerText = document.getElementById('timer-text');
+            const timerBar = document.getElementById('timer-bar');
+
+            timerText.textContent = `${timeRemaining.toFixed(1)}s`;
+            timerBar.style.width = '100%';
+            timerBar.className = 'bg-emerald-500 h-full transition-all duration-75 rounded-full';
+
+            const startTimestamp = performance.now();
+            timerInterval = setInterval(() => {
+                const elapsed = (performance.now() - startTimestamp) / 1000;
+                timeRemaining = Math.max(0, maxTime - elapsed);
+
+                const pct = (timeRemaining / maxTime) * 100;
+                timerText.textContent = `${timeRemaining.toFixed(1)}s`;
+                timerBar.style.width = `${pct}%`;
+
+                if (pct <= 25) {
+                    timerBar.className = 'bg-[#ff1744] h-full transition-all duration-75 rounded-full';
+                } else if (pct <= 50) {
+                    timerBar.className = 'bg-amber-500 h-full transition-all duration-75 rounded-full';
+                }
+
+                if (timeRemaining <= 0) {
+                    triggerDefeat('⏰ ¡Se acabó el tiempo!');
+                }
+            }, 50);
+        }
+
+        function stopTimer() {
+            isQuestionActive = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        /**
+         * EFECTOS DE SONIDO SINTÉTICOS (Tone.js)
+         */
+        let synth = null;
+        function playSound(type) {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context && Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (!synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        volume: -10,
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+                    }).toDestination();
+                }
+                const now = Tone.now();
+                if (type === 'correct') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.06);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease('G3', '16n', now);
+                    synth.triggerAttackRelease('Eb3', '8n', now + 0.08);
+                } else if (type === 'hint') {
+                    synth.triggerAttackRelease('A5', '32n', now);
+                } else if (type === 'buy') {
+                    synth.triggerAttackRelease('E5', '32n', now);
+                    synth.triggerAttackRelease('B5', '16n', now + 0.05);
+                } else if (type === 'milestone') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.08);
+                    synth.triggerAttackRelease('G5', '16n', now + 0.16);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.24);
+                } else if (type === 'secret') {
+                    synth.triggerAttackRelease('D4', '16n', now);
+                    synth.triggerAttackRelease('A4', '16n', now + 0.07);
+                    synth.triggerAttackRelease('F5', '8n', now + 0.14);
+                }
+            } catch (e) {
+                // Ignorar errores de audio en navegadores sin interacción previa
+            }
+        }
+
+        /**
+         * SISTEMA DE DERROTA POR TIEMPO AGOTADO Y REINICIO AL NIVEL INICIAL DEL MODO
+         * Conserva gemas acumuladas, pistas, mejoras permanentes y modos secretos.
+         */
+        function triggerDefeat(reasonMsg) {
+            stopTimer();
+            playSound('wrong');
+
+            const cfg = MODE_CONFIG[currentMode];
+            const inputEl = document.getElementById('answer-input');
+            inputEl.disabled = true;
+            inputEl.classList.remove('border-rose-400', 'bg-rose-50/40');
+            inputEl.classList.add('border-rose-500', 'bg-rose-50');
+
+            document.getElementById('btn-submit').disabled = true;
+            document.getElementById('btn-use-hint').disabled = true;
+            document.getElementById('action-buttons-row').classList.add('hidden');
+
+            // Reiniciar progreso de niveles de la partida actual al nivel inicial del modo
+            gameState.progress[currentMode] = cfg.minLevel;
+            currentQuestionIndex = 1;
+            saveState();
+
+            const feedback = document.getElementById('feedback-banner');
+            feedback.innerHTML = `<span class="text-[#ff1744]">La respuesta correcta era: <b>${currentQuestion.answer.toLocaleString('es-MX')}</b></span>`;
+
+            document.getElementById('defeat-reason').textContent = reasonMsg;
+            document.getElementById('defeat-reset-level-label').textContent = `Nivel ${cfg.minLevel}`;
+            document.getElementById('defeat-gems-kept').textContent = gameState.gems;
+            document.getElementById('btn-restart-mode').textContent = `🔄 Volver a intentar desde Nivel ${cfg.minLevel}`;
+            document.getElementById('defeat-container').classList.remove('hidden');
+
+            triggerShake();
+        }
+
+        function restartFromInitialLevel() {
+            const cfg = MODE_CONFIG[currentMode];
+            gameState.progress[currentMode] = cfg.minLevel;
+            currentQuestionIndex = 1;
+            saveState();
+            generateCurrentQuestion();
+        }
+
+        /**
+         * VALIDACIÓN ESTRICTA DE INPUT (SOLO NÚMEROS DEL 0 AL 9)
+         */
+        const answerInput = document.getElementById('answer-input');
+
+        answerInput.addEventListener('input', function () {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+
+        answerInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && isQuestionActive) {
+                e.preventDefault();
+                checkAnswer();
+            }
+        });
+
+        // Funciones auxiliares para el teclado táctil móvil
+        function appendDigit(digit) {
+            if (!isQuestionActive) return;
+            answerInput.value = (answerInput.value + digit).replace(/[^0-9]/g, '');
+            answerInput.focus();
+        }
+
+        function backspaceInput() {
+            if (!isQuestionActive) return;
+            answerInput.value = answerInput.value.slice(0, -1);
+            answerInput.focus();
+        }
+
+        function clearInput() {
+            if (!isQuestionActive) return;
+            answerInput.value = '';
+            answerInput.focus();
+        }
+
+        /**
+         * VERIFICACIÓN DE RESPUESTA, AVANCE DE PREGUNTAS (1–10) Y NIVELES (1–30)
+         */
+        function checkAnswer() {
+            if (!isQuestionActive) return;
+
+            const rawVal = answerInput.value.trim();
+            if (rawVal === '') {
+                triggerShake();
+                document.getElementById('feedback-banner').innerHTML = `<span class="text-amber-600">⚠️ Escribe un número antes de responder.</span>`;
+                answerInput.focus();
+                return;
+            }
+
+            const userAnswer = parseInt(rawVal, 10);
+
+            if (userAnswer === currentQuestion.answer) {
+                // ¡RESPUESTA CORRECTA!
+                stopTimer();
+                playSound('correct');
+
+                answerInput.disabled = true;
+                answerInput.classList.add('border-emerald-500', 'bg-emerald-50');
+                document.getElementById('btn-submit').disabled = true;
+                document.getElementById('btn-use-hint').disabled = true;
+
+                const feedback = document.getElementById('feedback-banner');
+                const cfg = MODE_CONFIG[currentMode];
+                const questionsInLevel = getQuestionsPerLevel(currentMode);
+
+                // Verificar si aún faltan preguntas dentro del nivel actual (1 normal, 10 secretos)
+                if (currentQuestionIndex < questionsInLevel) {
+                    feedback.innerHTML = `<span class="text-emerald-600">✅ ¡Correcto! (${currentQuestionIndex}/${questionsInLevel})</span>`;
+                    currentQuestionIndex += 1;
+
+                    setTimeout(() => {
+                        generateCurrentQuestion();
+                    }, 450);
+                    return;
+                }
+
+                // ¡COMPLETÓ TODAS LAS PREGUNTAS DEL NIVEL!
+                const completedLevel = gameState.progress[currentMode];
+                currentQuestionIndex = 1;
+
+                if (completedLevel <= cfg.maxLevel) {
+                    gameState.progress[currentMode] = completedLevel + 1;
+                }
+                if (completedLevel > (gameState.maxCompletedLevel[currentMode] || 0)) {
+                    gameState.maxCompletedLevel[currentMode] = completedLevel;
+                }
+
+                if (cfg.isSecret) {
+                    // RECOMPENSAS SECRETAS (Niveles 21–30): +1 gema cada 2 niveles secretos (total 5 gemas por los 10 niveles)
+                    const secretLevelsDone = completedLevel - 20; // 1..10
+                    let gemsEarned = 0;
+
+                    if (secretLevelsDone >= 1 && secretLevelsDone <= 10 && secretLevelsDone % 2 === 0) {
+                        const rewardKey = `${currentMode}_pair_${secretLevelsDone}`;
+                        if (!gameState.claimedRewards.includes(rewardKey)) {
+                            gameState.claimedRewards.push(rewardKey);
+                            gemsEarned = 1;
+                            gameState.gems += gemsEarned;
+                        }
+                    }
+
+                    saveState();
+
+                    if (completedLevel === cfg.maxLevel) {
+                        feedback.innerHTML = `<span class="text-emerald-600">🏆 ¡Modo secreto ${cfg.label} completado!</span>`;
+                        setTimeout(() => {
+                            playSound('milestone');
+                            showMilestoneScreen(completedLevel, gemsEarned, true);
+                        }, 550);
+                    } else if (gemsEarned > 0) {
+                        feedback.innerHTML = `<span class="text-emerald-600">💎 ¡Nivel ${completedLevel} completado! Obtienes +${gemsEarned} gema.</span>`;
+                        setTimeout(() => {
+                            generateCurrentQuestion();
+                        }, 700);
+                    } else {
+                        feedback.innerHTML = `<span class="text-emerald-600">🎯 ¡Nivel ${completedLevel} completado! Pasando al Nivel ${completedLevel + 1}...</span>`;
+                        setTimeout(() => {
+                            generateCurrentQuestion();
+                        }, 650);
+                    }
+                } else {
+                    // MODOS NORMALES (Niveles 1–20): +1 gema y desbloqueo de tienda cada bloque de 5 niveles
+                    const isFiveLevelBlock = completedLevel <= cfg.maxLevel && (completedLevel % 5 === 0);
+
+                    if (isFiveLevelBlock) {
+                        const rewardKey = `${currentMode}_block_${completedLevel}`;
+                        let gemsEarned = 0;
+                        if (!gameState.claimedRewards.includes(rewardKey)) {
+                            gameState.claimedRewards.push(rewardKey);
+                            gemsEarned = 1;
+                            gameState.gems += gemsEarned;
+                        }
+
+                        gameState.shopUnlocked = true;
+                        saveState();
+
+                        feedback.innerHTML = `<span class="text-emerald-600">🏆 ¡Nivel ${completedLevel} completado!</span>`;
+
+                        setTimeout(() => {
+                            playSound('milestone');
+                            showMilestoneScreen(completedLevel, gemsEarned, false);
+                        }, 550);
+                    } else {
+                        saveState();
+                        feedback.innerHTML = `<span class="text-emerald-600">🎯 ¡Nivel ${completedLevel} completado! Pasando al Nivel ${completedLevel + 1}...</span>`;
+
+                        setTimeout(() => {
+                            generateCurrentQuestion();
+                        }, 650);
+                    }
+                }
+            } else {
+                // RESPUESTA INCORRECTA -> Mostrar error y permitir volver a intentar con el tiempo restante
+                playSound('wrong');
+                triggerShake();
+
+                answerInput.value = '';
+                answerInput.classList.add('border-rose-400', 'bg-rose-50/40');
+                setTimeout(() => {
+                    if (isQuestionActive) {
+                        answerInput.classList.remove('border-rose-400', 'bg-rose-50/40');
+                    }
+                }, 400);
+
+                document.getElementById('feedback-banner').innerHTML = `<span class="text-[#ff1744]">❌ Incorrecto, intenta de nuevo antes de que se acabe el tiempo.</span>`;
+                answerInput.focus();
+            }
+        }
+
+        function triggerShake() {
+            const card = document.getElementById('game-card');
+            card.classList.remove('animate-shake');
+            void card.offsetWidth;
+            card.classList.add('animate-shake');
+        }
+
+        /**
+         * PANTALLA DE RECOMPENSA POR BLOQUE DE NIVELES
+         */
+        function showMilestoneScreen(completedLevel, gemsEarned, isSecretCompletion) {
+            previousView = 'milestone';
+            const cfg = MODE_CONFIG[currentMode];
+            const modeLabel = cfg.label;
+
+            document.getElementById('milestone-badge').textContent = isSecretCompletion
+                ? '¡Modo Secreto Completado!'
+                : '¡Bloque de 5 Niveles Completado!';
+            document.getElementById('milestone-title').textContent = `¡Nivel ${completedLevel} superado!`;
+            document.getElementById('milestone-reward-text').textContent = isSecretCompletion
+                ? (gemsEarned > 0 ? `💎 +${gemsEarned} Gema (5/5 del modo)` : '💎 5/5 Gemas ya reclamadas')
+                : (gemsEarned > 0 ? `💎 +${gemsEarned} Gema` : '💎 Bloque ya reclamado');
+
+            const btnContinue = document.getElementById('btn-milestone-continue');
+            if (completedLevel >= cfg.maxLevel) {
+                document.getElementById('milestone-desc').innerHTML = isSecretCompletion
+                    ? `¡Extraordinario! Dominaste los 10 niveles secretos (21–30) de <b>${modeLabel}</b>.`
+                    : `¡Increíble! Has completado los ${cfg.maxLevel} niveles del modo <b>${modeLabel}</b> y la tienda está abierta.`;
+                btnContinue.textContent = 'Volver al menú principal →';
+            } else {
+                document.getElementById('milestone-desc').innerHTML = `Completaste el bloque hasta el nivel ${completedLevel} en <b>${modeLabel}</b> y desbloqueaste la tienda.`;
+                btnContinue.textContent = `Continuar al Nivel ${completedLevel + 1} →`;
+            }
+
+            switchView('milestone');
+        }
+
+        function continueAfterMilestone() {
+            const cfg = MODE_CONFIG[currentMode];
+            if (gameState.progress[currentMode] > cfg.maxLevel) {
+                showMenu();
+            } else {
+                currentQuestionIndex = 1;
+                previousView = 'game';
+                switchView('game');
+                generateCurrentQuestion();
+            }
+        }
+
+        /**
+         * SISTEMA DE PISTAS EN PARTIDA
+         * Revela un dígito exacto de la respuesta actual y consume 1 pista.
+         */
+        function useHint() {
+            if (!isQuestionActive) return;
+            if (gameState.hints <= 0) return;
+
+            const ansStr = currentQuestion.answerStr;
+            const unrevealed = [];
+            for (let i = 0; i < ansStr.length; i++) {
+                if (!currentQuestion.revealedIndices.includes(i)) {
+                    unrevealed.push(i);
+                }
+            }
+
+            if (unrevealed.length === 0) {
+                document.getElementById('feedback-banner').innerHTML = `<span class="text-indigo-600">💡 Ya se han revelado todos los dígitos de esta respuesta.</span>`;
+                return;
+            }
+
+            const chosenIdx = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+            currentQuestion.revealedIndices.push(chosenIdx);
+            gameState.hints -= 1;
+
+            playSound('hint');
+            saveState();
+            updateHintUI();
+
+            document.getElementById('feedback-banner').innerHTML = `<span class="text-indigo-600">💡 Pista aplicada: se reveló un dígito de la respuesta.</span>`;
+            answerInput.focus();
+        }
+
+        function updateHintUI() {
+            const btnHint = document.getElementById('btn-use-hint');
+            const badgeCount = document.getElementById('btn-hint-count');
+            const hintContainer = document.getElementById('hint-container');
+            const hintDisplay = document.getElementById('hint-digits-display');
+
+            badgeCount.textContent = gameState.hints;
+            const allRevealed = currentQuestion.revealedIndices.length >= currentQuestion.answerStr.length;
+            btnHint.disabled = !isQuestionActive || gameState.hints <= 0 || allRevealed;
+
+            if (currentQuestion.revealedIndices.length > 0) {
+                hintContainer.classList.remove('hidden');
+                hintDisplay.innerHTML = '';
+
+                for (let i = 0; i < currentQuestion.answerStr.length; i++) {
+                    const isShown = currentQuestion.revealedIndices.includes(i);
+                    const box = document.createElement('span');
+                    box.className = isShown
+                        ? 'w-9 h-11 sm:w-11 sm:h-12 flex items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm'
+                        : 'w-9 h-11 sm:w-11 sm:h-12 flex items-center justify-center rounded-xl bg-gray-200 text-gray-400 border border-gray-300';
+                    box.textContent = isShown ? currentQuestion.answerStr[i] : '?';
+                    hintDisplay.appendChild(box);
+                }
+            } else {
+                hintContainer.classList.add('hidden');
+            }
+        }
+
+        /**
+         * TIENDA PRINCIPAL — MEJORAS PERMANENTES DE TIEMPO Y PISTAS
+         */
+        function openShop() {
+            if (!gameState.shopUnlocked) {
+                return;
+            }
+            const activeGame = !document.getElementById('view-game').classList.contains('hidden');
+            const activeMilestone = !document.getElementById('view-milestone').classList.contains('hidden');
+            if (activeGame) previousView = 'game';
+            else if (activeMilestone) previousView = 'milestone';
+            else previousView = 'menu';
+
+            document.getElementById('shop-feedback').classList.add('hidden');
+            renderShop();
+            switchView('shop');
+        }
+
+        function closeShop() {
+            if (previousView === 'game' && currentMode) {
+                switchView('game');
+                generateCurrentQuestion();
+            } else if (previousView === 'milestone' && currentMode) {
+                switchView('milestone');
+            } else {
+                showMenu();
+            }
+        }
+
+        function renderShop() {
+            const currentMax = getMaxTime();
+            document.getElementById('shop-time-summary').textContent = `Tiempo actual: ${currentMax}s / 20s máx`;
+            document.getElementById('shop-hints-owned').textContent = gameState.hints;
+            document.getElementById('shop-gems-display').textContent = gameState.gems;
+
+            // Botón de comprar pista (5 gemas)
+            const btnBuyHint = document.getElementById('btn-buy-hint');
+            btnBuyHint.disabled = gameState.gems < 5;
+
+            // Renderizar las 5 mejoras permanentes de tiempo
+            const grid = document.getElementById('time-upgrades-grid');
+            grid.innerHTML = '';
+
+            TIME_UPGRADES_CATALOG.forEach(item => {
+                const isPurchased = gameState.purchasedUpgrades.includes(item.level);
+                const canAfford = gameState.gems >= item.price;
+
+                const card = document.createElement('div');
+                card.className = isPurchased
+                    ? 'rounded-2xl p-4 border-2 border-emerald-400 bg-emerald-50/70 flex flex-col justify-between'
+                    : 'rounded-2xl p-4 border-2 border-gray-200 bg-gray-50 flex flex-col justify-between';
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-black text-gray-900">Nivel ${item.level}</span>
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg ${isPurchased ? 'bg-emerald-200 text-emerald-900' : 'bg-cyan-100 text-cyan-900'}">
+                                +${item.bonus} seg
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Aumenta permanentemente el tiempo disponible por pregunta.</p>
+                    </div>
+                    <div class="mt-4">
+                        ${isPurchased
+                            ? `<div class="w-full py-2 text-center rounded-xl bg-emerald-600 text-white font-bold text-xs">✓ Comprada</div>`
+                            : `<button 
+                                onclick="buyTimeUpgrade(${item.level})" 
+                                ${!canAfford ? 'disabled' : ''}
+                                class="btn-tactile w-full py-2 rounded-xl font-extrabold text-xs sm:text-sm ${canAfford ? 'bg-gray-900 hover:bg-black text-white' : 'bg-gray-300 text-gray-500 cursor-not-allowed'}">
+                                Comprar • ${item.price} 💎
+                               </button>`
+                        }
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /**
+         * SEGUNDA TIENDA INDEPENDIENTE — SECRET UPGRADES
+         */
+        function openSecretShop() {
+            playSound('secret');
+            document.getElementById('secret-shop-feedback').classList.add('hidden');
+            renderSecretShop();
+            switchView('secret-shop');
+        }
+
+        function returnToMainShop() {
+            document.getElementById('shop-feedback').classList.add('hidden');
+            renderShop();
+            switchView('shop');
+        }
+
+        function renderSecretShop() {
+            document.getElementById('secret-shop-gems-display').textContent = gameState.gems;
+            const grid = document.getElementById('secret-upgrades-grid');
+            grid.innerHTML = '';
+
+            SECRET_UPGRADES_CATALOG.forEach(item => {
+                const isUnlocked = Boolean(gameState.secretUnlocks[item.id]);
+                const canAfford = gameState.gems >= item.price;
+
+                const card = document.createElement('div');
+                card.className = isUnlocked
+                    ? 'rounded-2xl p-5 border-2 border-emerald-400 bg-emerald-50/70 flex flex-col justify-between'
+                    : 'rounded-2xl p-5 border-2 border-purple-200 bg-purple-50/60 flex flex-col justify-between';
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-mono-num text-3xl font-extrabold neon-red-text">${item.symbol}</span>
+                            <span class="text-[11px] font-black uppercase px-2 py-0.5 rounded-md ${isUnlocked ? 'bg-emerald-200 text-emerald-900' : 'bg-purple-200 text-purple-900'}">
+                                ${isUnlocked ? 'Desbloqueado' : 'Bloqueado'}
+                            </span>
+                        </div>
+                        <h3 class="font-black text-gray-900 text-lg">${item.name}</h3>
+                        <p class="text-xs text-gray-600 mt-1">${item.desc}</p>
+                    </div>
+                    <div class="mt-5">
+                        ${isUnlocked
+                            ? `<div class="w-full py-2.5 text-center rounded-xl bg-emerald-600 text-white font-bold text-xs sm:text-sm">✓ Comprado</div>`
+                            : `<button 
+                                onclick="buySecretMode('${item.id}')" 
+                                ${!canAfford ? 'disabled' : ''}
+                                class="btn-tactile w-full py-2.5 rounded-xl font-extrabold text-xs sm:text-sm ${canAfford ? 'bg-purple-700 hover:bg-purple-800 text-white' : 'bg-gray-300 text-gray-500 cursor-not-allowed'}">
+                                Comprar • ${item.price} 💎
+                               </button>`
+                        }
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function buySecretMode(secretId) {
+            const item = SECRET_UPGRADES_CATALOG.find(u => u.id === secretId);
+            if (!item || gameState.secretUnlocks[secretId] || gameState.gems < item.price) return;
+
+            gameState.gems -= item.price;
+            gameState.secretUnlocks[secretId] = true;
+            gameState.progress[secretId] = 21;
+
+            playSound('secret');
+            saveState();
+            renderSecretShop();
+
+            const fb = document.getElementById('secret-shop-feedback');
+            fb.textContent = `🔮 ¡${item.name} desbloqueado permanentemente! Ya puedes jugarlo desde el menú principal.`;
+            fb.className = 'p-3 rounded-xl text-sm font-bold text-center bg-emerald-100 text-emerald-800 border border-emerald-200';
+            fb.classList.remove('hidden');
+        }
+
+        function buyTimeUpgrade(upgradeLevel) {
+            if (gameState.purchasedUpgrades.includes(upgradeLevel)) return;
+
+            const item = TIME_UPGRADES_CATALOG.find(u => u.level === upgradeLevel);
+            if (!item || gameState.gems < item.price) return;
+
+            gameState.gems -= item.price;
+            gameState.purchasedUpgrades.push(upgradeLevel);
+
+            playSound('buy');
+            saveState();
+            renderShop();
+            showShopFeedback(`✅ ¡Mejora Nivel ${upgradeLevel} adquirida! Ahora tienes ${getMaxTime()}s permanentes por pregunta.`, true);
+        }
+
+        function buyHint() {
+            const HINT_PRICE = 5;
+            if (gameState.gems < HINT_PRICE) return;
+
+            gameState.gems -= HINT_PRICE;
+            gameState.hints += 1;
+
+            playSound('buy');
+            saveState();
+            renderShop();
+            showShopFeedback(`💡 ¡Compraste 1 pista! Ahora tienes ${gameState.hints} disponible(s).`, true);
+        }
+
+        function showShopFeedback(msg, isSuccess) {
+            const el = document.getElementById('shop-feedback');
+            el.textContent = msg;
+            el.className = isSuccess
+                ? 'p-3 rounded-xl text-sm font-bold text-center bg-emerald-100 text-emerald-800 border border-emerald-200'
+                : 'p-3 rounded-xl text-sm font-bold text-center bg-rose-100 text-rose-800 border border-rose-200';
+            el.classList.remove('hidden');
+        }
+
+        /**
+         * REINICIO DE PROGRESO (MODAL PERSONALIZADO)
+         */
+        function confirmResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function executeReset() {
+            gameState = JSON.parse(JSON.stringify(defaultState));
+            saveState();
+            closeResetModal();
+            showMenu();
+        }
+
+        // Inicialización al cargar la ventana
+        window.onload = function () {
+            updateGlobalUI();
+        };
+    </script>
+</body>
+</html>
